@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Search PDFs - Danish Learning PDF Hub{% endblock %}
+
+{% block content %}
+<!-- Search Header -->
+<section class="bg-light py-4">
+    <div class="container">
+        <h1 class="h2 mb-0">Search Worksheets</h1>
+        <p class="text-muted mb-0">Find the perfect Danish learning worksheet for your needs</p>
+    </div>
+</section>
+
+<!-- Advanced Search Form -->
+<section class="py-4 border-bottom">
+    <div class="container">
+        <form method="get" action="/search">
+            <div class="row">
+                <div class="col-lg-8 mb-3">
+                    <label for="q" class="form-label">Search Terms</label>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" class="form-control" id="q" name="q" 
+                               value="{{ query or '' }}" 
+                               placeholder="Search by title, description, or keywords...">
+                    </div>
+                    <div class="form-text">Search across worksheet titles and descriptions</div>
+                </div>
+                <div class="col-lg-4 mb-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>
+                            Search
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="level" class="form-label">Difficulty Level</label>
+                    <select name="level" id="level" class="form-select">
+                        <option value="">Any Level</option>
+                        {% for lvl in levels %}
+                        <option value="{{ lvl }}" {% if lvl == current_level %}selected{% endif %}>
+                            {{ lvl.title() }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="category" class="form-label">Category</label>
+                    <select name="category" id="category" class="form-select">
+                        <option value="">Any Category</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}" {% if cat == current_category %}selected{% endif %}>
+                            {{ cat.title() }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="fas fa-search me-2"></i>
+                        Search
+                    </button>
+                    <a href="/search" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-2"></i>
+                        Clear Search
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<!-- Search Results -->
+<section class="py-5">
+    <div class="container">
+        {% if query or current_level or current_category %}
+        <div class="mb-4">
+            <h3>Search Results</h3>
+            <p class="text-muted">
+                {% if pdfs|length == 0 %}
+                    No results found
+                {% elif pdfs|length == 1 %}
+                    1 worksheet found
+                {% else %}
+                    {{ pdfs|length }} worksheets found
+                {% endif %}
+                
+                {% if query %}
+                    for "<strong>{{ query }}</strong>"
+                {% endif %}
+                
+                {% if current_level %}
+                    {% if query %}and {% endif %}
+                    at <strong>{{ current_level }}</strong> level
+                {% endif %}
+                
+                {% if current_category %}
+                    {% if query or current_level %}and {% endif %}
+                    in <strong>{{ current_category }}</strong> category
+                {% endif %}
+            </p>
+            
+            {% if query or current_level or current_category %}
+            <div class="mb-3">
+                <span class="me-2">Active filters:</span>
+                {% if query %}
+                <span class="badge bg-primary me-1">Search: "{{ query }}"</span>
+                {% endif %}
+                {% if current_level %}
+                <span class="badge bg-success me-1">Level: {{ current_level }}</span>
+                {% endif %}
+                {% if current_category %}
+                <span class="badge bg-info me-1">Category: {{ current_category }}</span>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        {% if pdfs %}
+        <div class="row">
+            {% for pdf in pdfs %}
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card pdf-card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span class="badge bg-{{ 'success' if pdf.level == 'beginner' else 'warning' if pdf.level == 'intermediate' else 'danger' if pdf.level == 'advanced' else 'info' }} level-badge">
+                            {{ pdf.level.title() }}
+                        </span>
+                        <small class="text-muted">
+                            <i class="fas fa-file-pdf me-1"></i>
+                            {{ (pdf.file_size / 1024)|round(1) if pdf.file_size else '0' }} KB
+                        </small>
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            {% if query %}
+                                {{ pdf.title|replace(query, '<mark>' + query + '</mark>')|safe }}
+                            {% else %}
+                                {{ pdf.title }}
+                            {% endif %}
+                        </h5>
+                        <p class="card-text text-muted small">
+                            {% if query and query.lower() in pdf.description.lower() %}
+                                {{ pdf.description|replace(query, '<mark>' + query + '</mark>')|safe }}
+                            {% else %}
+                                {{ pdf.description }}
+                            {% endif %}
+                        </p>
+                        <div class="row text-center mt-3">
+                            <div class="col-6">
+                                <div class="border-end">
+                                    <strong class="d-block">{{ pdf.word_count or 0 }}</strong>
+                                    <small class="text-muted">Words</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <strong class="d-block text-capitalize">{{ pdf.category }}</strong>
+                                <small class="text-muted">Category</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="d-grid">
+                            <a href="/download/{{ pdf.id }}" 
+                               class="btn btn-primary" 
+                               target="_blank">
+                                <i class="fas fa-download me-2"></i>
+                                Download PDF
+                            </a>
+                        </div>
+                        {% if pdf.date_generated %}
+                        <small class="text-muted d-block text-center mt-2">
+                            Generated: {{ pdf.date_generated.strftime('%Y-%m-%d') }}
+                        </small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            {% if query or current_level or current_category %}
+            <i class="fas fa-search text-muted mb-3" style="font-size: 4rem;"></i>
+            <h3 class="text-muted">No results found</h3>
+            <p class="text-muted">Try different search terms or remove some filters.</p>
+            <a href="/search" class="btn btn-primary me-2">
+                <i class="fas fa-times me-2"></i>
+                Clear Search
+            </a>
+            <a href="/browse" class="btn btn-outline-primary">
+                <i class="fas fa-list me-2"></i>
+                Browse All
+            </a>
+            {% else %}
+            <i class="fas fa-search text-muted mb-3" style="font-size: 4rem;"></i>
+            <h3 class="text-muted">Start Your Search</h3>
+            <p class="text-muted">Enter search terms above to find Danish learning worksheets.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Search Tips -->
+{% if not pdfs and not query %}
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-8 mx-auto text-center">
+                <h4 class="mb-4">Search Tips</h4>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-0 bg-transparent">
+                            <div class="card-body">
+                                <i class="fas fa-lightbulb text-warning mb-3" style="font-size: 2rem;"></i>
+                                <h6>Keywords</h6>
+                                <p class="text-muted small">Try words like "beginner", "vocabulary", "advanced"</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-0 bg-transparent">
+                            <div class="card-body">
+                                <i class="fas fa-filter text-primary mb-3" style="font-size: 2rem;"></i>
+                                <h6>Use Filters</h6>
+                                <p class="text-muted small">Combine search with level and category filters</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-0 bg-transparent">
+                            <div class="card-body">
+                                <i class="fas fa-list text-success mb-3" style="font-size: 2rem;"></i>
+                                <h6>Browse All</h6>
+                                <p class="text-muted small">Not sure what to search? Browse all worksheets</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
